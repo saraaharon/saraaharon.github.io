@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>24 Days of Advent · 2026</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body { overflow-x: hidden; }
+
+        body {
+            background: #000;
+            color: #fff;
+            font-family: 'Inter', system-ui, sans-serif;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        #stars {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        nav, main, footer { position: relative; z-index: 1; }
+
+        .container { width: 100%; max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+        /* Nav */
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px 28px;
+            padding: 28px 40px;
+        }
+        nav .logo { font-weight: 600; letter-spacing: 0.04em; }
+        nav ul { display: flex; gap: 28px; list-style: none; }
+        nav a {
+            color: rgba(255, 255, 255, 0.65);
+            text-decoration: none;
+            font-size: 0.95rem;
+            transition: color 0.2s;
+        }
+        nav a:hover { color: #fff; }
+
+        main { flex: 1; padding: 20px 0 90px; }
+
+        /* Grid (24 tiles = 8 rows of 3) */
+        .mc-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+
+        .mc-tile {
+            position: relative;
+            display: block;
+            aspect-ratio: 1 / 1;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            overflow: hidden;
+            background: #0b0f1a;
+            cursor: pointer;
+            font: inherit;
+            width: 100%;
+        }
+
+        .mc-tile img,
+        .mc-tile video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            transition: transform 0.35s ease;
+            pointer-events: none;
+        }
+
+        .mc-tile:hover img,
+        .mc-tile:hover video,
+        .mc-tile:focus-visible img,
+        .mc-tile:focus-visible video { transform: scale(1.04); }
+
+        /* Lightbox */
+        .mc-lightbox {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgba(5, 8, 15, 0.94);
+        }
+        .mc-lightbox[hidden] { display: none; }
+
+        .mc-stage {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            max-width: min(1100px, 100%);
+            max-height: 82vh;
+        }
+        .mc-stage img,
+        .mc-stage video {
+            max-width: 100%;
+            max-height: 82vh;
+            border-radius: 10px;
+            background: #0b0f1a;
+        }
+
+        .mc-caption {
+            margin-top: 16px;
+            max-width: 760px;
+            text-align: center;
+            color: #c7cde0;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .mc-caption b { color: #fff; }
+
+        .mc-btn {
+            position: absolute;
+            border: 0;
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+        }
+        .mc-btn:hover { background: rgba(255, 255, 255, 0.18); }
+        .mc-close { top: 20px; right: 20px; }
+        .mc-prev { left: 20px; top: 50%; transform: translateY(-50%); }
+        .mc-next { right: 20px; top: 50%; transform: translateY(-50%); }
+
+        /* Footer */
+        footer {
+            padding: 32px 24px;
+            text-align: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 28px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+        .footer-links a {
+            color: rgba(255, 255, 255, 0.65);
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+        .footer-links a:hover { color: #fff; }
+        .copyright { font-size: 0.8rem; color: rgba(255, 255, 255, 0.4); }
+
+        /* Mobile */
+        @media (max-width: 700px) {
+            nav { padding: 20px; }
+            nav ul { gap: 18px; }
+            .container { padding: 0 12px; }
+            .mc-grid { gap: 3px; }
+            .mc-tile { border-radius: 3px; }
+            .mc-prev, .mc-next { display: none; }
+        }
+    </style>
+</head>
+
+<body>
+
+<canvas id="stars" aria-hidden="true"></canvas>
+
+<nav>
+    <a class="logo" href="index.html">✧</a>
+    <ul>
+        <li><a href="projects.html">Projects</a></li>
+    </ul>
+</nav>
+
+<main>
+    <div class="container">
+
+        <div class="mc-grid" id="mcGrid">
+
+            <!-- Day 1 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day01.mp4"
+                    data-caption="<b>Day 1 · Dec 1</b>">
+                <video src="assets/images/advent/day01.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 1 animation"></video>
+            </button>
+
+            <!-- Day 2 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day02.mp4"
+                    data-caption="<b>Day 2 · Dec 2</b>">
+                <video src="assets/images/advent/day02.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 2 animation"></video>
+            </button>
+
+            <!-- Day 3 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day03.mp4"
+                    data-caption="<b>Day 3 · Dec 3</b>">
+                <video src="assets/images/advent/day03.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 3 animation"></video>
+            </button>
+
+            <!-- Day 4 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day04.mp4"
+                    data-caption="<b>Day 4 · Dec 4</b>">
+                <video src="assets/images/advent/day04.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 4 animation"></video>
+            </button>
+
+            <!-- Day 5 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day05.mp4"
+                    data-caption="<b>Day 5 · Dec 5</b>">
+                <video src="assets/images/advent/day05.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 5 animation"></video>
+            </button>
+
+            <!-- Day 6 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day06.mp4"
+                    data-caption="<b>Day 6 · Dec 6</b>">
+                <video src="assets/images/advent/day06.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 6 animation"></video>
+            </button>
+
+            <!-- Day 7 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day07.mp4"
+                    data-caption="<b>Day 7 · Dec 7</b>">
+                <video src="assets/images/advent/day07.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 7 animation"></video>
+            </button>
+
+            <!-- Day 8 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day08.mp4"
+                    data-caption="<b>Day 8 · Dec 8</b>">
+                <video src="assets/images/advent/day08.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 8 animation"></video>
+            </button>
+
+            <!-- Day 9 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day09.mp4"
+                    data-caption="<b>Day 9 · Dec 9</b>">
+                <video src="assets/images/advent/day09.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 9 animation"></video>
+            </button>
+
+            <!-- Day 10 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day10.mp4"
+                    data-caption="<b>Day 10 · Dec 10</b>">
+                <video src="assets/images/advent/day10.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 10 animation"></video>
+            </button>
+
+            <!-- Day 11 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day11.mp4"
+                    data-caption="<b>Day 11 · Dec 11</b>">
+                <video src="assets/images/advent/day11.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 11 animation"></video>
+            </button>
+
+            <!-- Day 12 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day12.mp4"
+                    data-caption="<b>Day 12 · Dec 12</b>">
+                <video src="assets/images/advent/day12.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 12 animation"></video>
+            </button>
+
+            <!-- Day 13 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day13.mp4"
+                    data-caption="<b>Day 13 · Dec 13</b>">
+                <video src="assets/images/advent/day13.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 13 animation"></video>
+            </button>
+
+            <!-- Day 14 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day14.mp4"
+                    data-caption="<b>Day 14 · Dec 14</b>">
+                <video src="assets/images/advent/day14.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 14 animation"></video>
+            </button>
+
+            <!-- Day 15 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day15.mp4"
+                    data-caption="<b>Day 15 · Dec 15</b>">
+                <video src="assets/images/advent/day15.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 15 animation"></video>
+            </button>
+
+            <!-- Day 16 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day16.mp4"
+                    data-caption="<b>Day 16 · Dec 16</b>">
+                <video src="assets/images/advent/day16.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 16 animation"></video>
+            </button>
+
+            <!-- Day 17 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day17.mp4"
+                    data-caption="<b>Day 17 · Dec 17</b>">
+                <video src="assets/images/advent/day17.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 17 animation"></video>
+            </button>
+
+            <!-- Day 18 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day18.mp4"
+                    data-caption="<b>Day 18 · Dec 18</b>">
+                <video src="assets/images/advent/day18.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 18 animation"></video>
+            </button>
+
+            <!-- Day 19 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day19.mp4"
+                    data-caption="<b>Day 19 · Dec 19</b>">
+                <video src="assets/images/advent/day19.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 19 animation"></video>
+            </button>
+
+            <!-- Day 20 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day20.mp4"
+                    data-caption="<b>Day 20 · Dec 20</b>">
+                <video src="assets/images/advent/day20.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 20 animation"></video>
+            </button>
+
+            <!-- Day 21 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day21.mp4"
+                    data-caption="<b>Day 21 · Dec 21</b>">
+                <video src="assets/images/advent/day21.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 21 animation"></video>
+            </button>
+
+            <!-- Day 22 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day22.mp4"
+                    data-caption="<b>Day 22 · Dec 22</b>">
+                <video src="assets/images/advent/day22.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 22 animation"></video>
+            </button>
+
+            <!-- Day 23 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day23.mp4"
+                    data-caption="<b>Day 23 · Dec 23</b>">
+                <video src="assets/images/advent/day23.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 23 animation"></video>
+            </button>
+
+            <!-- Day 24 -->
+            <button class="mc-tile" type="button"
+                    data-video="assets/images/advent/day24.mp4"
+                    data-caption="<b>Day 24 · Dec 24</b>">
+                <video src="assets/images/advent/day24.mp4"
+                       autoplay muted loop playsinline preload="metadata"
+                       aria-label="Day 24 animation"></video>
+            </button>
+
+        </div>
+
+    </div>
+</main>
+
+<!-- Lightbox -->
+<div class="mc-lightbox" id="mcLightbox" hidden>
+    <button class="mc-btn mc-close" id="mcClose" aria-label="Close">✕</button>
+    <button class="mc-btn mc-prev" id="mcPrev" aria-label="Previous day">‹</button>
+    <button class="mc-btn mc-next" id="mcNext" aria-label="Next day">›</button>
+    <div class="mc-stage" id="mcStage"></div>
+    <p class="mc-caption" id="mcCaption"></p>
+</div>
+
+<footer>
+    <div class="footer-links">
+        <a href="https://www.linkedin.com/in/saraaharon/" target="_blank">LinkedIn</a>
+        <a href="mailto:sara.aharon@yahoo.com">Email</a>
+    </div>
+    <p class="copyright">© 2026 Sara Aharon</p>
+</footer>
+
+<script>
+    (function () {
+        var tiles = Array.prototype.slice.call(document.querySelectorAll('.mc-tile'));
+        var box = document.getElementById('mcLightbox');
+        var stage = document.getElementById('mcStage');
+        var caption = document.getElementById('mcCaption');
+        var current = 0;
+
+        document.querySelectorAll('.mc-tile video').forEach(function (v) {
+            v.muted = true;
+            v.play().catch(function () {});
+        });
+
+        function show(i) {
+            current = (i + tiles.length) % tiles.length;
+            var t = tiles[current];
+            stage.innerHTML = '';
+
+            if (t.dataset.video) {
+                var v = document.createElement('video');
+                v.src = t.dataset.video;
+                v.controls = true;
+                v.autoplay = true;
+                v.muted = true;
+                v.loop = true;
+                v.playsInline = true;
+                stage.appendChild(v);
+            } else {
+                var img = document.createElement('img');
+                var imgSource = t.dataset.full || (t.querySelector('img') ? t.querySelector('img').getAttribute('src') : '');
+                var imgAlt = t.querySelector('img') ? t.querySelector('img').alt : '';
+                img.src = imgSource;
+                img.alt = imgAlt;
+                stage.appendChild(img);
+            }
+
+            caption.innerHTML = t.dataset.caption || '';
+            box.hidden = false;
+            document.body.style.overflow = 'hidden';
+        }
+
+        function close() {
+            stage.innerHTML = '';
+            box.hidden = true;
+            document.body.style.overflow = '';
+        }
+
+        tiles.forEach(function (t, i) {
+            t.addEventListener('click', function () { show(i); });
+        });
+
+        document.getElementById('mcClose').addEventListener('click', close);
+        document.getElementById('mcPrev').addEventListener('click', function (e) { e.stopPropagation(); show(current - 1); });
+        document.getElementById('mcNext').addEventListener('click', function (e) { e.stopPropagation(); show(current + 1); });
+
+        box.addEventListener('click', function (e) {
+            if (e.target === box) close();
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (box.hidden) return;
+            if (e.key === 'Escape') close();
+            if (e.key === 'ArrowLeft') show(current - 1);
+            if (e.key === 'ArrowRight') show(current + 1);
+        });
+    })();
+
+    // Stars Canvas
+    (function () {
+        var canvas = document.getElementById('stars');
+        var ctx = canvas.getContext('2d');
+        var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var stars = [];
+        var w, h;
+
+        function init() {
+            var dpr = window.devicePixelRatio || 1;
+            w = window.innerWidth;
+            h = window.innerHeight;
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            var count = Math.round((w * h) / 9000);
+            stars = Array.from({ length: count }, function () {
+                return {
+                    x: Math.random() * w,
+                    y: Math.random() * h,
+                    r: Math.random() * 1.1 + 0.3,
+                    speed: Math.random() * 1.5 + 0.5,
+                    phase: Math.random() * Math.PI * 2
+                };
+            });
+        }
+
+        function draw(t) {
+            ctx.clearRect(0, 0, w, h);
+            for (var i = 0; i < stars.length; i++) {
+                var s = stars[i];
+                ctx.globalAlpha = reduceMotion ? 0.7 : 0.2 + 0.8 * (0.5 + 0.5 * Math.sin(t * 0.001 * s.speed + s.phase));
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            if (!reduceMotion) requestAnimationFrame(draw);
+        }
+
+        window.addEventListener('resize', function () { init(); if (reduceMotion) draw(0); });
+        init();
+        requestAnimationFrame(draw);
+    })();
+</script>
+
+</body>
+</html>
