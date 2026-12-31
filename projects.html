@@ -56,11 +56,12 @@
             margin: 0 auto;
             padding: 40px 24px 80px;
         }
-        h1 {
-            font-size: clamp(2rem, 5vw, 3rem);
-            font-weight: 800;
-            letter-spacing: -0.02em;
-            margin-bottom: 40px;
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            margin-bottom: 20px;
         }
 
         .projects-grid {
@@ -68,6 +69,14 @@
             grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
             gap: 24px;
         }
+
+        /* Research: two larger cards on their own row */
+        .research-grid {
+            grid-template-columns: repeat(2, 1fr);
+            margin-bottom: 56px;
+        }
+        .research-grid .project-card img { height: 280px; }
+        .research-grid .project-info h3 { font-size: 1.3rem; }
 
         .project-card {
             background: rgba(255, 255, 255, 0.04);
@@ -135,6 +144,10 @@
         .footer-links a:hover { color: #fff; }
         .copyright { font-size: 0.8rem; color: rgba(255, 255, 255, 0.4); }
 
+        @media (max-width: 700px) {
+            .research-grid { grid-template-columns: 1fr; }
+            .research-grid .project-card img { height: 220px; }
+        }
         @media (max-width: 600px) {
             nav { padding: 20px; }
         }
@@ -153,6 +166,30 @@
 </nav>
 
 <main>
+    <h2 class="section-title">Research</h2>
+    <div class="projects-grid research-grid">
+
+        <div class="project-card">
+            <img src="assets/images/kophiphi/kophiphi.png" alt="Ko Phi Phi Shoreline Analysis">
+            <div class="project-info">
+                <h3>Shoreline Change Detection</h3>
+                <p>Multi-temporal coastal tracking and erosion analysis powered by Google Earth Engine.</p>
+                <a href="ko-phi-phi-don.html" class="explore-link">Explore <span>&rarr;</span></a>
+            </div>
+        </div>
+
+        <div class="project-card">
+            <img src="assets/images/focsani/focsani2.png" alt="Focșani Green Infrastructure">
+            <div class="project-info">
+                <h3>Environmental Analysis</h3>
+                <p>Multi-index assessment of urban heat, vegetation, and built-up areas via NDVI, NDBI, and LST.</p>
+                <a href="focsani.html" class="explore-link">Explore <span>&rarr;</span></a>
+            </div>
+        </div>
+
+    </div>
+
+    <h2 class="section-title">Projects</h2>
     <div class="projects-grid">
 
         <div class="project-card">
@@ -177,27 +214,9 @@
             <img src="assets/images/30days/day1_points_hospitals.png" alt="#30DayMapChallenge">
             <div class="project-info">
                 <h3>#30DayMapChallenge</h3>
-                <p>One map a day. 
+                <p>One map a day.
                     <br>Made in Python with open data.</p>
                 <a href="30days.html" class="explore-link">Explore <span>&rarr;</span></a>
-            </div>
-        </div>
-
-        <div class="project-card">
-            <img src="assets/images/kophiphi/kophiphi.png" alt="Ko Phi Phi Shoreline Analysis">
-            <div class="project-info">
-                <h3>Shoreline Change Detection</h3>
-                <p>Multi-temporal coastal tracking and erosion analysis powered by Google Earth Engine.</p>
-                <a href="ko-phi-phi-don.html" class="explore-link">Explore <span>&rarr;</span></a>
-            </div>
-        </div>
-
-        <div class="project-card">
-            <img src="assets/images/focsani/focsani2.png" alt="Focșani Green Infrastructure">
-            <div class="project-info">
-                <h3>Environmental Analysis</h3>
-                <p>Multi-index assessment of urban heat, vegetation, and built-up areas via NDVI, NDBI, and LST.</p>
-                <a href="focsani.html" class="explore-link">Explore <span>&rarr;</span></a>
             </div>
         </div>
 
@@ -225,8 +244,8 @@
 <footer>
     <div class="container">
         <div class="footer-links">
-            <a href="https://github.com/saraaharon" target="_blank">GitHub</a>
-            <a href="https://www.linkedin.com/in/saraaharon/" target="_blank">LinkedIn</a>
+            <a href="https://github.com/saraaharon" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://www.linkedin.com/in/saraaharon/" target="_blank" rel="noopener">LinkedIn</a>
             <a href="mailto:sara.aharon@yahoo.com">Email</a>
         </div>
         <p class="copyright">© 2026 Sara Aharon</p>
