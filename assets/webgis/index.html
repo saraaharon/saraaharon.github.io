@@ -28,6 +28,10 @@ select,input,button{font:inherit;color:var(--ink);background:#171b3d;border:1px 
 #legend{background:#0b0d1ee6;color:var(--ink);padding:8px 10px;font-size:12px}
 #legend i{display:inline-block;width:12px;height:12px;margin-right:6px}
 @media(max-width:800px){body{grid-template-columns:100%;grid-template-rows:55% 45%}}
+.county{background:none;border:0;box-shadow:none;color:#fff;font-weight:700;text-shadow:0 0 4px #000,0 0 4px #000}
+#counties{padding:8px 12px;cursor:pointer}
+#unis{padding:8px 12px;cursor:pointer}
+.uni{background:#00f5ff;border:2px solid #0b0d1e;border-radius:50%;box-shadow:0 0 8px #00f5ff}
 </style>
 </head>
 <body>
@@ -35,44 +39,96 @@ select,input,button{font:inherit;color:var(--ink);background:#171b3d;border:1px 
 <main>
   <div class="tools">
     <select id="layer" aria-label="Stratul de pe hartă"></select>
-    <input id="search" list="names" placeholder="Caută o comună sau un oraș">
-    <datalist id="names"></datalist>
+    <select id="county" aria-label="Județul"></select>
+    <select id="uat" aria-label="Comuna sau orașul"></select>
     <button id="all">Toată macroregiunea</button>
   </div>
   <div id="panel"></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="data.js"></script>
+<script src="geo.js"></script>
 <script>
-const LAYERS={pop:"Populație (2021)",chg:"Schimbarea populației 2011–2021 (%)",t50:"Minute până la un oraș de 50.000+",t100:"Minute până la un oraș de 100.000+",f1000:"Firme active la 1.000 loc.",s1000:"Salariați la 1.000 loc.",caloc:"Cifra de afaceri pe locuitor (lei)",han:"Potențial de accesibilitate (Hansen)"};
-const RAMP=["#1c2158","#3a1c71","#8a1c9e","#d6218f","#ff8a6b","#ffd166"];
+const LAYERS={pop:"Populație (2021)",chg:"Schimbarea populației 2011–2021 (%)",t50:"Minute până la un oraș de 50.000+",t100:"Minute până la un oraș de 100.000+",f1000:"Firme active la 1.000 loc.",s1000:"Salariați la 1.000 loc.",caloc:"Cifra de afaceri pe locuitor (lei)",han:"Potențial de accesibilitate (0–100)",spital:"Minute până la un spital",aero:"Minute până la un aeroport"};
+const RAMP=["#1c2158","#35207a","#5b1f8f","#8a1c9e","#c01f98","#f23a8a","#ff8a6b","#ffd166","#fff3b0"];
+const BREAKS={pop:[1000,2000,3000,5000,10000,25000,50000,100000],chg:[-20,-10,-5,0,5],t50:[10,30,45,50,60,75],t100:[30,45,60,90,120,180],f1000:[20,30,40,50,75,100],s1000:[10,25,50,75,100,200],caloc:[5000,10000,20000,30000,50000,100000],han:[20,30,40,50,60,75],spital:[10,15,30,45,60,90],aero:[30,45,60,90,120,150]};
+const NOTES={spital:"Medie ponderată cu populația. Gri: fără acces rutier.",aero:"Medie ponderată cu populația. Gri: fără acces rutier.",t50:"Minute",t100:"Minute",han:"Câți oameni sunt ușor de atins din comună: cei apropiați contează mai mult decât cei îndepărtați. 100 = cel mai bine conectat UAT."};
+const colorAt=i=>RAMP[Math.round(i*(RAMP.length-1)/breaks.length)];
 const P=UAT.features.map(f=>f.properties);
-const fmt=(v,d=0)=>v.toLocaleString("ro-RO",{maximumFractionDigits:d});
+const fmt=(v,d=0)=>v.toLocaleString("ro-RO",{maximumFractionDigits:d,useGrouping:"always"});
 const big=v=>v>=1e9?fmt(v/1e9,1)+" mld.":v>=1e6?fmt(v/1e6,1)+" mil.":fmt(v);
 const sum=k=>P.reduce((s,p)=>s+p[k],0);
-const median=k=>{const a=P.map(p=>p[k]).sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};
+const median=k=>{const a=P.map(p=>p[k]).filter(v=>v!=null).sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};
 const share=(p,k)=>P.filter(q=>q[k]<p[k]).length/P.length;
 const $=id=>document.getElementById(id);
 
-const map=L.map("map",{preferCanvas:true,zoomSnap:.25});
+const hanMax=Math.max(...P.map(p=>p.han));P.forEach(p=>p.han=p.han/hanMax*100);
+const map=L.map("map",{preferCanvas:true,zoomSnap:.25,minZoom:2,worldCopyJump:true});
+map.attributionControl.addAttribution("© EuroGeographics pentru granițe");
+const overlay=(name,z)=>{const pane=map.createPane(name);pane.style.zIndex=z;pane.style.pointerEvents="none";return{pane:name,renderer:L.svg({pane:name}),interactive:false}};
+// țările stau SUB UAT-uri, ca să nu taie din comunele de la graniță
+const under=overlay("tari",350);
+L.geoJSON(TARI,{...under,style:f=>f.properties.CNTR_ID==="RO"?{color:"#eef0ff",weight:2,fill:false}:{color:"#4a5180",weight:1,fill:false}}).addTo(map);
+const countyOpts=overlay("jud",450);
+const counties=L.geoJSON(JUDETE,{...countyOpts,style:{color:"#fff",weight:2,fill:false},onEachFeature:(f,l)=>
+  l.bindTooltip(f.properties.judet,{permanent:true,direction:"center",className:"county"})});
+// Universități de stat și filialele lor; punctul e orașul, nu adresa
+const UNI=[
+ ["Iași","Iași",["UAIC","Universitatea Tehnică „Gh. Asachi”","UMF „Grigore T. Popa”","Universitatea de Științele Vieții","Universitatea de Arte „George Enescu”"]],
+ ["Suceava","Suceava",["Universitatea „Ștefan cel Mare”"]],
+ ["Bacău","Bacău",["Universitatea „Vasile Alecsandri”"]],
+ ["Galați","Galați",["Universitatea „Dunărea de Jos”"]],
+ ["Constanța","Constanța",["Universitatea „Ovidius”","Universitatea Maritimă","Academia Navală „Mircea cel Bătrân”"]],
+ ["Botoșani","Botoșani",["UAIC, filială"]],
+ ["Piatra Neamţ","Neamț",["UAIC, filială"]],
+ ["Focşani","Vrancea",["UAIC, filială","Universitatea din București, filială"]],
+ ["Brăila","Brăila",["Dunărea de Jos, filială"]],
+ ["Buzău","Buzău",["Dunărea de Jos, filială"]]
+];
+const home=()=>map.fitBounds([[43.6,20.3],[48.3,29.8]]);
 let key="pop",breaks=[],current=null;
-const style=f=>({fillColor:RAMP[breaks.filter(b=>f.properties[key]>b).length],fillOpacity:.9,color:"#0b0d1e",weight:.5});
+const style=f=>({fillColor:f.properties[key]==null?"#666a7a":colorAt(breaks.filter(b=>f.properties[key]>b).length),fillOpacity:.9,color:"#0b0d1e",weight:.5});
 const geo=L.geoJSON(UAT,{style,onEachFeature:(f,l)=>{
-  l.bindTooltip(f.properties.nume,{sticky:true});
+  l.bindTooltip(f.properties.nume+" · jud. "+f.properties.judet,{sticky:true});
   l.on("click",()=>select(l));
 }}).addTo(map);
-map.fitBounds(geo.getBounds());
+home();
+const toggle=L.control({position:"topleft"});
+toggle.onAdd=()=>{
+  const b=L.DomUtil.create("button");b.id="counties";b.textContent="Arată județele";
+  L.DomEvent.disableClickPropagation(b);
+  b.onclick=()=>{const on=map.hasLayer(counties);on?counties.remove():counties.addTo(map);b.textContent=on?"Arată județele":"Ascunde județele"};
+  return b;
+};
+toggle.addTo(map);
+const plain=s=>s.normalize("NFD").replace(/[^a-zA-Z]/g,"").toLowerCase();
+const unis=L.layerGroup(UNI.map(([city,county,list])=>{
+  const found=geo.getLayers().filter(l=>{const p=l.feature.properties;return p.judet===county&&plain(p.nume).endsWith(plain(city))}).sort((a,b)=>b.feature.properties.pop-a.feature.properties.pop)[0];
+  if(!found){console.warn("Lipsește",city);return L.layerGroup()}
+  return L.marker(found.getBounds().getCenter(),{icon:L.divIcon({className:"uni",iconSize:[14,14]})})
+    .bindTooltip("<b>"+city+"</b><br>"+list.join("<br>")).on("click",()=>select(found));
+}));
+const uniToggle=L.control({position:"topleft"});
+uniToggle.onAdd=()=>{
+  const b=L.DomUtil.create("button");b.id="unis";b.textContent="Arată universitățile";
+  L.DomEvent.disableClickPropagation(b);
+  b.onclick=()=>{const on=map.hasLayer(unis);on?unis.remove():unis.addTo(map);b.textContent=on?"Arată universitățile":"Ascunde universitățile"};
+  return b;
+};
+uniToggle.addTo(map);
 const legend=L.control({position:"bottomleft"});
 legend.onAdd=()=>Object.assign(L.DomUtil.create("div"),{id:"legend"});
 legend.addTo(map);
 
 function recolor(){
-  const a=P.map(p=>p[key]).sort((x,y)=>x-y);
-  breaks=key==="chg"?[-20,-10,-5,0,5]:[1,2,3,4,5].map(i=>a[Math.floor(i*a.length/6)]);
+  breaks=BREAKS[key];
   geo.setStyle(style);
   if(current) current.setStyle({color:"#00f5ff",weight:3});
-  $("legend").innerHTML="<b>"+LAYERS[key]+"</b>"+RAMP.map((c,i)=>
-    "<div><i style='background:"+c+"'></i>"+(i?"peste "+fmt(breaks[i-1]):"până la "+fmt(breaks[0]))+"</div>").join("");
+  const labels=key==="chg"
+    ?["scădere peste 20%","scădere 10-20%","scădere 5-10%","scădere 0-5%","creștere 0-5%","creștere peste 5%"]
+    :["< "+fmt(breaks[0]),...breaks.slice(1).map((b,i)=>fmt(breaks[i])+" - "+fmt(b)),"> "+fmt(breaks[breaks.length-1])];
+  $("legend").innerHTML="<b>"+LAYERS[key]+"</b>"+labels.map((t,i)=>"<div><i style='background:"+colorAt(i)+"'></i>"+t+"</div>").join("")+
+    (NOTES[key]?"<div class='mute' style='max-width:220px'>"+NOTES[key]+"</div>":"");
 }
 
 const pct=(a,b)=>(b>a?"+":"")+fmt((b-a)/a*100,1)+"%";
@@ -100,35 +156,51 @@ function describe(p){
 }
 
 function region(){
-  current=null;geo.setStyle(style);$("search").value="";
+  current=null;geo.setStyle(style);$("county").value="";fillUats("");
   const counties={};P.forEach(p=>counties[p.judet]=(counties[p.judet]||0)+p.pop);
-  $("panel").innerHTML="<h1>Atlasul Macroregiunii 2</h1><p class='mute'>Regiunile Nord-Est și Sud-Est. Apasă pe hartă sau caută o localitate.</p>"+
+  $("panel").innerHTML="<h1>Atlasul Macroregiunii 2</h1>"+
     nums([[fmt(P.length),"UAT-uri"],[big(sum("pop")),"locuitori"],[big(sum("activ")),"firme active"],[big(sum("sal")),"salariați"],[pct(sum("p11"),sum("pop")),"populație 2011–2021"]])+
     firms(sum("inreg"),sum("activ"),sum("ind"),sum("soc"))+
     bars("Populație pe județe",Object.entries(counties).sort((a,b)=>b[1]-a[1]))+
-    "<p class='mute'>Populație: recensămintele din 2011 și 2021.</p>";
+    "<p class='mute'>Populație: recensământul din 2021.</p>";
 }
 
 function select(l){
   if(current) geo.resetStyle(current);
   current=l;l.setStyle({color:"#00f5ff",weight:3});l.bringToFront();
   const p=l.feature.properties;
+  $("county").value=p.judet;fillUats(p.judet);$("uat").value=geo.getLayers().indexOf(l);
   const vs=(title,k)=>bars(title,[[p.nume,p[k]],["Mediana UAT-urilor din M2",median(k),true]]);
   $("panel").innerHTML="<h1>"+p.nume+"</h1><p class='mute'>Județul "+p.judet+"</p><p>"+describe(p)+"</p>"+
     nums([[fmt(p.pop),"locuitori"],[fmt(p.activ),"firme active"],[fmt(p.sal),"salariați"],[big(p.ca),"lei cifră de afaceri"],[pct(p.p11,p.pop),"populație 2011–2021"]])+
     bars("Populație la recensământ",[["2011",p.p11,true],["2021",p.pop]])+
     firms(p.inreg,p.activ,p.ind,p.soc)+
+    ["spital","aero"].map(k=>p[k]==null?"<h2>"+LAYERS[k]+"</h2><p class='mute'>Fără acces rutier.</p>":vs(LAYERS[k],k)).join("")+
     vs("Minute până la un oraș de 50.000+","t50")+vs("Minute până la un oraș de 100.000+","t100")+
     vs("Firme active la 1.000 de locuitori","f1000")+vs("Salariați la 1.000 de locuitori","s1000");
   $("panel").parentElement.scrollTop=0;
 }
 
-const byLabel=new Map();
-geo.eachLayer(l=>{const p=l.feature.properties,t=p.nume+" ("+p.judet+", "+fmt(p.pop)+" loc.)";byLabel.set(t,l);$("names").append(new Option(t))});
-$("search").addEventListener("change",e=>{const l=byLabel.get(e.target.value);if(l){select(l);map.fitBounds(l.getBounds(),{maxZoom:11})}});
+const ro=(a,b)=>a.localeCompare(b,"ro");
+const layers=geo.getLayers();
+$("county").append(new Option("Alege județul",""),...[...new Set(P.map(p=>p.judet))].sort(ro).map(j=>new Option(j)));
+function fillUats(j){
+  const list=layers.filter(l=>l.feature.properties.judet===j).sort((a,b)=>ro(a.feature.properties.nume,b.feature.properties.nume));
+  $("uat").replaceChildren(new Option("Alege comuna / orașul",""),...list.map(l=>new Option(l.feature.properties.nume,layers.indexOf(l))));
+  $("uat").disabled=!j;
+  return list;
+}
+$("county").addEventListener("change",e=>{
+  const list=fillUats(e.target.value);
+  if(list.length) map.fitBounds(L.featureGroup(list).getBounds());
+});
+$("uat").addEventListener("change",e=>{
+  const l=layers[e.target.value];
+  if(e.target.value!==""){select(l);map.fitBounds(l.getBounds(),{maxZoom:11})}
+});
 Object.entries(LAYERS).forEach(([k,n])=>$("layer").append(new Option(n,k)));
 $("layer").addEventListener("change",e=>{key=e.target.value;recolor()});
-$("all").addEventListener("click",()=>{region();map.fitBounds(geo.getBounds())});
+$("all").addEventListener("click",()=>{region();home()});
 recolor();region();
 </script>
 </body>
